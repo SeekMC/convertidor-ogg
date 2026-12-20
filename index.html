@@ -35,10 +35,7 @@ html,body{margin:0;padding:0}
 body{
   font-family:var(--font-body);
   color:var(--ink);
-  background:
-    radial-gradient(90% 60% at 50% -10%, rgba(37,99,235,.22), transparent 70%),
-    linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 60%, var(--bg-0) 100%);
-  background-attachment:fixed;
+  background-color:var(--bg-0);
   min-height:100vh;
   padding:var(--s6) var(--s2) var(--s8);
   -webkit-font-smoothing:antialiased;
@@ -48,20 +45,34 @@ body{
 .i{display:block}
 
 /* ============ animated background (subtle, behind content) ============ */
-.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.orb{position:absolute;border-radius:50%;filter:blur(64px);mix-blend-mode:screen;will-change:transform}
-.orb-a{width:52vmax;height:52vmax;top:-16vmax;left:-14vmax;opacity:.55;
-  background:radial-gradient(circle at 35% 35%, #2563eb 0%, rgba(37,99,235,0) 68%);
+/* El fondo vive aquí (capa fija) y no en <body>: así, al hacer scroll, el
+   navegador no tiene que volver a pintar el degradado de toda la página. */
+.bg{
+  position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  contain:paint;
+  background:
+    radial-gradient(90% 60% at 50% -10%, rgba(37,99,235,.22), transparent 70%),
+    linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 60%, var(--bg-0) 100%);
+}
+/* Las manchas ya nacen difuminadas (el degradado radial hace el "blur"), así que
+   no hacen falta "filter: blur()" ni "mix-blend-mode": mismo aspecto, coste mínimo. */
+.orb{position:absolute;border-radius:50%;will-change:transform;transform:translate3d(0,0,0);backface-visibility:hidden}
+.orb-a{width:52vmax;height:52vmax;top:-16vmax;left:-14vmax;opacity:.95;
+  background:radial-gradient(closest-side, rgba(37,99,235,.9) 0%, rgba(37,99,235,.62) 30%, rgba(37,99,235,.28) 56%, rgba(37,99,235,0) 78%);
   animation:drift-a 28s var(--ease) infinite alternate}
-.orb-b{width:44vmax;height:44vmax;bottom:-18vmax;right:-12vmax;opacity:.48;
-  background:radial-gradient(circle at 60% 45%, #60a5fa 0%, rgba(96,165,250,0) 70%);
+.orb-b{width:44vmax;height:44vmax;bottom:-18vmax;right:-12vmax;opacity:.9;
+  background:radial-gradient(closest-side, rgba(96,165,250,.85) 0%, rgba(96,165,250,.55) 30%, rgba(96,165,250,.22) 56%, rgba(96,165,250,0) 78%);
   animation:drift-b 34s var(--ease) infinite alternate}
-.orb-c{width:30vmax;height:30vmax;top:26%;left:52%;opacity:.20;
-  background:radial-gradient(circle at 50% 50%, #ffffff 0%, rgba(255,255,255,0) 70%);
+.orb-c{width:30vmax;height:30vmax;top:26%;left:52%;opacity:.5;
+  background:radial-gradient(closest-side, rgba(255,255,255,.8) 0%, rgba(255,255,255,.36) 38%, rgba(255,255,255,0) 78%);
   animation:drift-c 22s var(--ease) infinite alternate}
 @keyframes drift-a{to{transform:translate3d(6vmax,-4vmax,0) scale(1.10)}}
 @keyframes drift-b{to{transform:translate3d(-7vmax,3vmax,0) scale(1.08)}}
 @keyframes drift-c{to{transform:translate3d(4vmax,5vmax,0) scale(1.14)}}
+
+/* El fondo se pausa cuando la pestaña no está a la vista y mientras conviertes:
+   así el cristal no se vuelve a difuminar en cada fotograma y libera CPU al codificador. */
+body.is-busy .orb, body.is-hidden .orb{animation-play-state:paused}
 
 /* ============ layout: 12-column grid ============ */
 .page{position:relative;z-index:1;max-width:1040px;margin:0 auto;width:100%}
@@ -79,8 +90,8 @@ body{
   border-radius:var(--r);
   padding:var(--s3);
   margin-bottom:var(--s2);
-  backdrop-filter:blur(18px) saturate(150%);
-  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
   box-shadow:var(--shadow);
 }
 
@@ -129,7 +140,7 @@ body{
 .btn-primary{background:linear-gradient(135deg,var(--accent-600),var(--accent-400));color:#fff;box-shadow:0 16px 32px -16px rgba(37,99,235,.9), inset 0 1px 0 rgba(255,255,255,.35)}
 .btn-primary:hover{transform:translateY(-2px);box-shadow:0 24px 44px -18px rgba(37,99,235,1), inset 0 1px 0 rgba(255,255,255,.5)}
 .btn-primary:active{transform:translateY(1px) scale(.985);box-shadow:0 8px 20px -14px rgba(37,99,235,.95)}
-.btn-ghost{background:var(--glass-2);color:var(--ink);border-color:var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn-ghost{background:var(--glass-2);color:var(--ink);border-color:var(--line)}
 .btn-ghost:hover{transform:translateY(-2px);background:rgba(255,255,255,.18)}
 .btn-ghost:active{transform:translateY(1px) scale(.985);background:rgba(255,255,255,.24)}
 .btn-quiet{background:transparent;color:var(--muted)}
@@ -201,8 +212,8 @@ footer{color:var(--muted);font-size:12.5px;text-align:left;margin-top:var(--s3);
 footer .ic{display:inline-block;vertical-align:-6px;margin-right:var(--s1);color:var(--accent-400)}
 .toast{
   position:fixed;left:50%;bottom:var(--s3);transform:translate(-50%,16px);z-index:50;
-  background:rgba(10,16,36,.92);border:1px solid var(--line);color:var(--ink);
-  font-size:13.5px;padding:16px 24px;border-radius:var(--r-sm);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(10,16,36,.96);border:1px solid var(--line);color:var(--ink);
+  font-size:13.5px;padding:16px 24px;border-radius:var(--r-sm);
   opacity:0;pointer-events:none;transition:opacity .25s var(--ease), transform .25s var(--ease);max-width:88vw;text-align:center
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -210,6 +221,15 @@ footer .ic{display:inline-block;vertical-align:-6px;margin-right:var(--s1);color
 /* ============ scroll reveal ============ */
 .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease), transform .7s var(--ease);transition-delay:var(--rd,0ms)}
 .reveal.in{opacity:1;transform:none}
+
+/* ============ plan B automático (solo si la medición detecta fps bajos) ============ */
+/* Sólo se desactiva el difuminado "real" del cristal (sobre un fondo de degradados
+   suaves apenas se nota) y se compensa con un panel algo más denso. Se recupera la
+   fluidez completa sin quitar ni el fondo animado ni el aspecto de cristal. */
+body.perf-lite .card{
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  background:rgba(255,255,255,.10);
+}
 
 /* ============ accessibility: reduced motion ============ */
 @media (prefers-reduced-motion: reduce){
@@ -335,7 +355,8 @@ footer .ic{display:inline-block;vertical-align:-6px;margin-right:var(--s1);color
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
+
+<script type="text/plain" id="wme-src">
 var WME = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -679,11 +700,25 @@ function makeZip(files, stamp) {
     }
   }
 
-  /* ---------------- codificador ---------------- */
+  /* ---------------- codificador (se prepara sólo cuando hace falta) ---------------- */
+  // El motor (~0,8 MB de WebAssembly en base64) viaja dentro de la página como
+  // texto inerte y sólo se compila la primera vez que se convierte. Así la
+  // página abre al instante en lugar de cargar ese trabajo al entrar.
+  function ensureWME() {
+    if (typeof WME !== 'undefined' && WME && WME.createOggEncoder) return true;
+    var node = document.getElementById('wme-src');
+    var code = node ? (node.textContent || '') : '';
+    if (!code) return false;
+    try {
+      var M = (new Function(code + ';return WME;'))();
+      if (M && M.createOggEncoder) { window.WME = M; return true; }
+    } catch (e) { /* si algo falla, se reintenta justo abajo */ }
+    return typeof WME !== 'undefined' && WME && WME.createOggEncoder;
+  }
   function loadEncoder() {
     if (encoder) return encoder;
     function build() {
-      if (typeof WME === 'undefined' || !WME.createOggEncoder) {
+      if (!ensureWME()) {
         return Promise.reject(new Error('No se pudo cargar el codificador interno.'));
       }
       return WME.createOggEncoder();
@@ -885,6 +920,8 @@ function makeZip(files, stamp) {
     btnConvert.textContent = '';
     btnConvert.innerHTML = '<svg class="i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></svg> <span>' + (busy ? 'Convirtiendo…' : 'Convertir todo') + '</span>';
     countEl.textContent = items.length;
+    // Mantiene sincronizada la clase que pausa el fondo animado.
+    document.body.classList.toggle('is-busy', busy);
     if (items.length === 0) {
       queueEl.innerHTML = '';
       var e = document.createElement('div'); e.className = 'empty';
@@ -1066,6 +1103,49 @@ function makeZip(files, stamp) {
     word.appendChild(c);
   }
   if (word) el.appendChild(word);
+})();
+
+/* ---------------- rendimiento: pausa inteligente y plan B automático ---------------- */
+(function () {
+  var reduced = false;
+  try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  if (reduced) return;
+
+  var downgraded = false;
+  function sampleFps(cb) {
+    var times = [], last = performance.now(), start = last;
+    function loop(t) {
+      times.push(t - last); last = t;
+      if (t - start < 1500) { requestAnimationFrame(loop); return; }
+      var dur = 0;
+      for (var i = 0; i < times.length; i++) dur += times[i];
+      cb(times.length / (dur / 1000));
+    }
+    requestAnimationFrame(loop);
+  }
+  function check() {
+    if (downgraded) return;
+    sampleFps(function (fps) {
+      if (!fps || fps >= 45) return;
+      // Confirma con una segunda medición (por si fue un pico puntual) y, sólo
+      // si se repite, activa el plan B conservando todos los efectos.
+      setTimeout(function () {
+        if (downgraded) return;
+        sampleFps(function (fps2) {
+          if (fps2 && fps2 < 45) { downgraded = true; document.body.classList.add('perf-lite'); }
+        });
+      }, 1000);
+    });
+  }
+
+  function onVis() {
+    document.body.classList.toggle('is-hidden', document.hidden);
+    if (!document.hidden) setTimeout(check, 500);
+  }
+  document.addEventListener('visibilitychange', onVis);
+  onVis();
+
+  window.addEventListener('load', function () { setTimeout(check, 1000); });
 })();
 // === APP-END ===
 
